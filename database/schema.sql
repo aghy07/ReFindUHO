@@ -4,8 +4,7 @@
 -- Universitas Halu Oleo (UHO)
 -- ==============================================================
 
-CREATE DATABASE IF NOT EXISTS `refinduho` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `refinduho`;
+USE `if0_43160241_refinduho`;
 
 -- --------------------------------------------------------
 -- 1. Tabel: users
