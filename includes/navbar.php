@@ -17,7 +17,6 @@ $isCatalogPage = in_array($currentScript, ['daftar_barang.php', 'detail_barang.p
 <nav class="navbar navbar-expand-lg navbar-dark bg-rf-primary sticky-top shadow-sm<?= $isLandingPage ? ' landing-nav' : '' ?><?= $isCatalogPage ? ' catalog-nav' : '' ?>">
     <div class="container container-rf">
         <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="<?= base_url('index.php') ?>">
-            <i class="bi bi-search-heart text-warning fs-5"></i>
             <span>ReFind<span class="text-warning">UHO</span></span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigasi">

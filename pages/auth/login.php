@@ -46,7 +46,7 @@ require_once __DIR__ . '/../../includes/navbar.php';
 <main class="auth-page container container-rf">
     <div class="auth-layout">
         <section class="auth-copy">
-            <span class="auth-kicker">Portal civitas UHO</span>
+            <span class=>Portal civitas UHO</span>
             <h1>Temukan kembali barang yang hilang.</h1>
             <p>
                 Masuk ke ReFindUHO untuk mengelola laporan Anda, melihat informasi
@@ -60,7 +60,7 @@ require_once __DIR__ . '/../../includes/navbar.php';
 
         <section class="auth-card card-surface" aria-labelledby="login-title">
             <div class="auth-card-heading">
-                <span class="section-kicker">Akses akun</span>
+                <span class=>Akses akun</span>
                 <h2 id="login-title">Masuk ke akun</h2>
                 <p>Gunakan NIM atau email yang terdaftar.</p>
             </div>

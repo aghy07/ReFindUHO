@@ -25,7 +25,7 @@ $laporanTerbaru = $laporanController->laporanTerbaru(6);
         <div class="container container-rf landing-hero-container">
             <div class="hero-layout">
                 <div class="landing-hero-copy landing-reveal">
-                    <span class="hero-kicker">Layanan barang hilang &amp; temuan UHO</span>
+                    <span class=>Layanan barang hilang &amp; temuan UHO</span>
                     <h1 class="hero-title">Temukan barang.<br>Kembalikan ke pemiliknya.</h1>
                     <p class="hero-copy">
                         Satu tempat untuk melaporkan kehilangan, mengumumkan temuan,
@@ -174,7 +174,7 @@ $laporanTerbaru = $laporanController->laporanTerbaru(6);
     <div class="container container-rf position-relative">
         <div class="section-heading process-reveal">
             <div>
-                <span class="section-kicker">Cara kerja</span>
+                <span class=>Cara kerja</span>
                 <h2>Dari laporan hingga barang kembali</h2>
                 <p>Alur sederhana yang menjaga informasi tetap jelas bagi pelapor dan pencari.</p>
             </div>
@@ -209,7 +209,7 @@ $laporanTerbaru = $laporanController->laporanTerbaru(6);
     <div class="container container-rf">
         <div class="contact-panel">
             <div>
-                <span class="section-kicker">Butuh bantuan?</span>
+                <span class=>Butuh bantuan?</span>
                 <h2 class="mt-2">Layanan administrasi kampus</h2>
                 <p>Hubungi administrator jika mengalami kendala saat menggunakan ReFindUHO.</p>
             </div>

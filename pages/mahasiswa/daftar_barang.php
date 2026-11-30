@@ -125,7 +125,7 @@ require_once __DIR__ . '/../../includes/navbar.php';
                                 <a class="listing-photo" href="<?= $detailUrl ?>" aria-label="Lihat <?= escape($barang['nama_barang']) ?>" data-page-transition>
                                     <div class="img-shimmer-wrap skeleton-shimmer">
                                         <img src="<?= escape($fotoSrc) ?>" alt="<?= escape($barang['nama_barang']) ?>"
-                                             onerror="this.src='<?= base_url('assets/images/no-image.svg') ?>'">
+                                            onerror="this.src='<?= base_url('assets/images/no-image.svg') ?>'">
                                     </div>
                                     <span class="listing-type <?= $barang['jenis_laporan'] === 'hilang' ? 'listing-type-lost' : 'listing-type-found' ?>">
                                         <i class="bi <?= $barang['jenis_laporan'] === 'hilang' ? 'bi-search' : 'bi-hand-index' ?>"></i>
