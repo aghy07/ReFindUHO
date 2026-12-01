@@ -10,6 +10,13 @@ $isLoggedIn = is_logged_in();
 $role       = $user['role'] ?? '';
 $dbErr      = db_connection_error();
 
+$notifBelumDibaca = 0;
+if ($isLoggedIn && $role === 'mahasiswa' && isset($pdo) && $pdo instanceof PDO) {
+    require_once __DIR__ . '/../models/Notifikasi.php';
+    $notifModelNav    = new Notifikasi($pdo);
+    $notifBelumDibaca = $notifModelNav->hitungBelumDibaca((int) ($user['id_user'] ?? 0));
+}
+
 $currentScript = basename($_SERVER['PHP_SELF'] ?? '');
 $isLandingPage = $currentScript === 'index.php';
 $isCatalogPage = in_array($currentScript, ['daftar_barang.php', 'detail_barang.php'], true);
@@ -48,6 +55,14 @@ $isCatalogPage = in_array($currentScript, ['daftar_barang.php', 'detail_barang.p
                             <i class="bi bi-layout-text-sidebar me-1"></i>Laporan Saya
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= ($currentScript === 'aktivitas.php') ? 'active fw-semibold' : '' ?>" href="<?= base_url('pages/mahasiswa/aktivitas.php') ?>">
+                            <i class="bi bi-bell me-1"></i>Aktivitas
+                            <?php if ($notifBelumDibaca > 0): ?>
+                                <span class="badge rounded-pill bg-danger ms-1"><?= $notifBelumDibaca ?></span>
+                            <?php endif; ?>
+                        </a>
+                    </li>
                 <?php elseif ($isLoggedIn && $role === 'admin'): ?>
                     <li class="nav-item">
                         <a class="nav-link <?= ($currentScript === 'dashboard.php') ? 'active fw-semibold' : '' ?>" href="<?= base_url('pages/admin/dashboard.php') ?>">
@@ -80,6 +95,14 @@ $isCatalogPage = in_array($currentScript, ['daftar_barang.php', 'detail_barang.p
                                 <li>
                                     <a class="dropdown-item small" href="<?= base_url('pages/mahasiswa/dashboard.php') ?>">
                                         <i class="bi bi-journal-text me-2"></i>Laporan Saya
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item small d-flex justify-content-between align-items-center" href="<?= base_url('pages/mahasiswa/aktivitas.php') ?>">
+                                        <span><i class="bi bi-bell me-2"></i>Aktivitas</span>
+                                        <?php if ($notifBelumDibaca > 0): ?>
+                                            <span class="badge rounded-pill bg-danger"><?= $notifBelumDibaca ?></span>
+                                        <?php endif; ?>
                                     </a>
                                 </li>
                                 <li>

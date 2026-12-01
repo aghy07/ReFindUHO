@@ -217,3 +217,37 @@ if (!function_exists('badge_jenis_class')) {
         return ($jenis === 'hilang') ? 'badge-jenis-hilang' : 'badge-jenis-temuan';
     }
 }
+
+if (!function_exists('waktu_relatif')) {
+    function waktu_relatif(?string $datetime): string
+    {
+        if (empty($datetime)) {
+            return '';
+        }
+
+        $timestamp = strtotime($datetime);
+        if ($timestamp === false) {
+            return $datetime;
+        }
+
+        $selisih = max(0, time() - $timestamp);
+
+        if ($selisih < 60) {
+            return 'Baru saja';
+        }
+        if ($selisih < 3600) {
+            return (int) floor($selisih / 60) . ' menit lalu';
+        }
+        if ($selisih < 86400) {
+            return (int) floor($selisih / 3600) . ' jam lalu';
+        }
+        if ($selisih < 2592000) {
+            return (int) floor($selisih / 86400) . ' hari lalu';
+        }
+        if ($selisih < 31536000) {
+            return max(1, (int) floor($selisih / 2592000)) . ' bulan lalu';
+        }
+
+        return max(1, (int) floor($selisih / 31536000)) . ' tahun lalu';
+    }
+}

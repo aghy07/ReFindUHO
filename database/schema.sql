@@ -52,6 +52,40 @@ CREATE TABLE IF NOT EXISTS `barang` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
+-- 4. Tabel: komentar
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `komentar` (
+    `id_komentar` INT AUTO_INCREMENT PRIMARY KEY,
+    `id_barang` INT NOT NULL,
+    `id_user` INT NOT NULL,
+    `parent_id` INT DEFAULT NULL,
+    `isi_komentar` TEXT NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_komentar_barang_created` (`id_barang`, `created_at`),
+    INDEX `idx_komentar_user` (`id_user`),
+    INDEX `idx_komentar_parent` (`parent_id`),
+    CONSTRAINT `fk_komentar_barang` FOREIGN KEY (`id_barang`) REFERENCES `barang` (`id_barang`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_komentar_users` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_komentar_parent` FOREIGN KEY (`parent_id`) REFERENCES `komentar` (`id_komentar`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- 5. Tabel: notifikasi (Aktivitas Pengguna)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `notifikasi` (
+    `id_notifikasi` INT AUTO_INCREMENT PRIMARY KEY,
+    `id_user` INT NOT NULL,
+    `id_barang` INT DEFAULT NULL,
+    `tipe` ENUM('balasan_komentar', 'laporan_disetujui', 'laporan_ditolak') NOT NULL,
+    `pesan` TEXT NOT NULL,
+    `dibaca` TINYINT(1) NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX `idx_notifikasi_user_dibaca` (`id_user`, `dibaca`, `created_at`),
+    CONSTRAINT `fk_notifikasi_users` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT `fk_notifikasi_barang` FOREIGN KEY (`id_barang`) REFERENCES `barang` (`id_barang`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- SEED DATA: Kategori Barang Tetap
 -- --------------------------------------------------------
 INSERT INTO `kategori` (`nama_kategori`)

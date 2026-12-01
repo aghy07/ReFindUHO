@@ -42,7 +42,8 @@ if (in_array($currentPage, $catalogThemePages, true)) {
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 
     <!-- Custom CSS -->
-    <link href="<?= base_url('assets/css/style.css') ?>" rel="stylesheet">
+    <?php $cssVer = @filemtime(__DIR__ . '/../assets/css/style.css') ?: '1'; ?>
+    <link href="<?= base_url('assets/css/style.css?v=' . $cssVer) ?>" rel="stylesheet">
 </head>
 <body class="<?= escape($bodyClass) ?>">
 <div class="page-transition-overlay" aria-hidden="true">

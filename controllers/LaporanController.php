@@ -8,20 +8,28 @@
 require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../models/Barang.php';
 require_once __DIR__ . '/../models/Kategori.php';
+require_once __DIR__ . '/../models/Komentar.php';
+require_once __DIR__ . '/../models/Notifikasi.php';
 require_once __DIR__ . '/../models/User.php';
 
 class LaporanController
 {
-    private ?PDO      $pdo;
-    private ?Barang   $barangModel   = null;
-    private ?Kategori $kategoriModel = null;
+    private ?PDO        $pdo;
+    private ?Barang     $barangModel     = null;
+    private ?Kategori   $kategoriModel   = null;
+    private ?Komentar   $komentarModel   = null;
+    private ?Notifikasi $notifikasiModel = null;
+    private ?User       $userModel       = null;
 
     public function __construct(?PDO $pdo = null)
     {
         $this->pdo = $pdo;
         if ($pdo !== null) {
-            $this->barangModel   = new Barang($pdo);
-            $this->kategoriModel = new Kategori($pdo);
+            $this->barangModel     = new Barang($pdo);
+            $this->kategoriModel   = new Kategori($pdo);
+            $this->komentarModel   = new Komentar($pdo);
+            $this->notifikasiModel = new Notifikasi($pdo);
+            $this->userModel       = new User($pdo);
         }
     }
 
@@ -356,6 +364,14 @@ class LaporanController
         $berhasil = $barang->setujui();
 
         if ($berhasil) {
+            if ($this->notifikasiModel !== null && $barang->id_user > 0) {
+                $this->notifikasiModel->buat(
+                    $barang->id_user,
+                    $barang->id_barang,
+                    'laporan_disetujui',
+                    'Laporan Anda "' . $barang->nama_barang . '" telah disetujui oleh admin dan kini tampil di daftar barang.'
+                );
+            }
             return ['success' => true, 'message' => 'Laporan berhasil disetujui dan kini tampil di daftar barang.'];
         }
 
@@ -384,6 +400,14 @@ class LaporanController
         $berhasil = $barang->tolak($alasan);
 
         if ($berhasil) {
+            if ($this->notifikasiModel !== null && $barang->id_user > 0) {
+                $this->notifikasiModel->buat(
+                    $barang->id_user,
+                    $barang->id_barang,
+                    'laporan_ditolak',
+                    'Laporan Anda "' . $barang->nama_barang . '" ditolak oleh admin. Alasan: ' . trim($alasan)
+                );
+            }
             return ['success' => true, 'message' => 'Laporan telah ditolak.'];
         }
 
@@ -455,5 +479,146 @@ class LaporanController
             return [];
         }
         return $this->kategoriModel->semua();
+    }
+
+    // =================================================================
+    // METHOD: daftarKomentar
+    // Mengambil seluruh komentar pada suatu laporan barang.
+    // =================================================================
+    public function daftarKomentar(int $id_barang): array
+    {
+        if ($this->komentarModel === null || $id_barang <= 0) {
+            return [];
+        }
+        return $this->komentarModel->ambilByBarang($id_barang);
+    }
+
+    // =================================================================
+    // METHOD: tambahKomentar
+    // Menyimpan komentar baru atau balasan komentar dari pengguna yang login.
+    // =================================================================
+    public function tambahKomentar(int $id_barang, int $id_user, string $isi_komentar, bool $isAdmin = false, ?int $parent_id = null): array
+    {
+        if ($this->pdo === null || $this->barangModel === null || $this->komentarModel === null) {
+            return ['success' => false, 'message' => 'Koneksi database tidak tersedia.'];
+        }
+
+        $isi = trim($isi_komentar);
+        if ($isi === '') {
+            return ['success' => false, 'message' => 'Komentar tidak boleh kosong.'];
+        }
+
+        if (mb_strlen($isi) > 1000) {
+            return ['success' => false, 'message' => 'Komentar maksimal 1000 karakter.'];
+        }
+
+        $barang = $this->detailBarang($id_barang, $id_user, $isAdmin);
+        if ($barang === null) {
+            return ['success' => false, 'message' => 'Laporan tidak ditemukan atau belum dapat dikomentari.'];
+        }
+
+        $resolvedParentId = null;
+        $parentKomentar   = null;
+        if ($parent_id !== null && $parent_id > 0) {
+            $parentKomentar = $this->komentarModel->cariById($parent_id);
+            if ($parentKomentar === null || $parentKomentar->id_barang !== $id_barang) {
+                return ['success' => false, 'message' => 'Komentar yang ingin dibalas tidak ditemukan.'];
+            }
+            $resolvedParentId = $parentKomentar->id_komentar;
+        }
+
+        $komentar = new Komentar($this->pdo);
+        $komentar->id_barang    = $id_barang;
+        $komentar->id_user      = $id_user;
+        $komentar->parent_id    = $resolvedParentId;
+        $komentar->isi_komentar = $isi;
+
+        if ($komentar->simpan()) {
+            // Kirim notifikasi jika balasan berasal dari user lain
+            if (
+                $resolvedParentId !== null
+                && $parentKomentar !== null
+                && $parentKomentar->id_user !== $id_user
+                && $this->notifikasiModel !== null
+            ) {
+                $pengirim = $this->userModel !== null ? $this->userModel->cariById($id_user) : null;
+                $namaPengirim = $pengirim !== null ? $pengirim->nama_lengkap : 'Pengguna lain';
+                $this->notifikasiModel->buat(
+                    $parentKomentar->id_user,
+                    $id_barang,
+                    'balasan_komentar',
+                    $namaPengirim . ' membalas komentar Anda pada laporan "' . $barang->nama_barang . '".'
+                );
+            }
+
+            return [
+                'success' => true,
+                'message' => $resolvedParentId !== null ? 'Balasan komentar berhasil ditambahkan.' : 'Komentar berhasil ditambahkan.',
+            ];
+        }
+
+        return ['success' => false, 'message' => 'Gagal menyimpan komentar. Silakan coba lagi.'];
+    }
+
+    // =================================================================
+    // METHOD: hapusKomentar
+    // Menghapus komentar oleh pemilik komentar atau admin.
+    // =================================================================
+    public function hapusKomentar(int $id_komentar, int $id_user, bool $isAdmin = false): array
+    {
+        if ($this->komentarModel === null) {
+            return ['success' => false, 'message' => 'Koneksi database tidak tersedia.'];
+        }
+
+        $komentar = $this->komentarModel->cariById($id_komentar);
+        if ($komentar === null) {
+            return ['success' => false, 'message' => 'Komentar tidak ditemukan.'];
+        }
+
+        if (!$isAdmin && !$komentar->dimilikiOleh($id_user)) {
+            return ['success' => false, 'message' => 'Anda tidak memiliki hak untuk menghapus komentar ini.'];
+        }
+
+        if ($komentar->hapus()) {
+            return ['success' => true, 'message' => 'Komentar berhasil dihapus.'];
+        }
+
+        return ['success' => false, 'message' => 'Gagal menghapus komentar.'];
+    }
+
+    // =================================================================
+    // METHOD: aktivitasSaya
+    // Mengambil daftar aktivitas notifikasi milik user.
+    // =================================================================
+    public function aktivitasSaya(int $id_user, int $limit = 15): array
+    {
+        if ($this->notifikasiModel === null) {
+            return [];
+        }
+        return $this->notifikasiModel->ambilByUser($id_user, $limit);
+    }
+
+    public function jumlahAktivitasBelumDibaca(int $id_user): int
+    {
+        if ($this->notifikasiModel === null) {
+            return 0;
+        }
+        return $this->notifikasiModel->hitungBelumDibaca($id_user);
+    }
+
+    public function tandaiAktivitasDibaca(int $id_notifikasi, int $id_user): bool
+    {
+        if ($this->notifikasiModel === null) {
+            return false;
+        }
+        return $this->notifikasiModel->tandaiDibaca($id_notifikasi, $id_user);
+    }
+
+    public function tandaiSemuaAktivitasDibaca(int $id_user): bool
+    {
+        if ($this->notifikasiModel === null) {
+            return false;
+        }
+        return $this->notifikasiModel->tandaiSemuaDibaca($id_user);
     }
 }
