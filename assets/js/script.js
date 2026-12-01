@@ -353,4 +353,30 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('scroll', scheduleHeroParallax, { passive: true });
         window.addEventListener('resize', scheduleHeroParallax, { passive: true });
     }
+
+    // Toggle Inline Reply Form pada Komentar (event delegation)
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const toggleBtn = event.target.closest('[data-reply-toggle]');
+        if (toggleBtn) {
+            const id = toggleBtn.getAttribute('data-reply-toggle');
+            const form = document.getElementById(`reply-form-${id}`);
+            if (!form) return;
+            form.classList.toggle('d-none');
+            if (!form.classList.contains('d-none')) {
+                const textarea = form.querySelector('textarea');
+                if (textarea) textarea.focus();
+            }
+            return;
+        }
+
+        const cancelBtn = event.target.closest('[data-reply-cancel]');
+        if (cancelBtn) {
+            const id = cancelBtn.getAttribute('data-reply-cancel');
+            const form = document.getElementById(`reply-form-${id}`);
+            if (!form) return;
+            form.classList.add('d-none');
+        }
+    });
 });

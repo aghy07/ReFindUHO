@@ -29,7 +29,7 @@ if ($barang === null) {
 
 $isOwner = ($userId !== null && $barang->dimilikiOleh($userId));
 
-// Handle penyelesaian mandiri oleh pemilik
+// Handle aksi POST (penyelesaian mandiri, tambah komentar, hapus komentar)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_logged_in()) {
     if (!csrf_validate($_POST['csrf_token'] ?? null)) {
         set_flash('danger', 'Sesi tidak valid atau telah kedaluwarsa. Silakan muat ulang halaman.');
@@ -40,9 +40,125 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_logged_in()) {
             set_flash($hasil['success'] ? 'success' : 'danger', $hasil['message']);
             header('Location: ' . base_url('pages/mahasiswa/detail_barang.php?id=' . $id));
             exit;
+        } elseif ($aksi === 'tambah_komentar') {
+            $isiKomentar = $_POST['isi_komentar'] ?? '';
+            $parentId    = !empty($_POST['parent_id']) ? (int) $_POST['parent_id'] : null;
+            $hasil = $laporanController->tambahKomentar($id, (int) $userId, $isiKomentar, $isAdmin, $parentId);
+            set_flash($hasil['success'] ? 'success' : 'danger', $hasil['message']);
+            header('Location: ' . base_url('pages/mahasiswa/detail_barang.php?id=' . $id . '#komentar'));
+            exit;
+        } elseif ($aksi === 'hapus_komentar') {
+            $idKomentar = (int) ($_POST['id_komentar'] ?? 0);
+            $hasil = $laporanController->hapusKomentar($idKomentar, (int) $userId, $isAdmin);
+            set_flash($hasil['success'] ? 'success' : 'danger', $hasil['message']);
+            header('Location: ' . base_url('pages/mahasiswa/detail_barang.php?id=' . $id . '#komentar'));
+            exit;
         }
     }
 }
+
+$daftarKomentar = $laporanController->daftarKomentar($id);
+
+if (!function_exists('hitungTotalKomentar')) {
+    function hitungTotalKomentar(array $daftar): int
+    {
+        $total = 0;
+        foreach ($daftar as $item) {
+            $total += 1 + hitungTotalKomentar($item->balasan ?? []);
+        }
+        return $total;
+    }
+}
+
+if (!function_exists('renderKomentarItem')) {
+    function renderKomentarItem(Komentar $komentar, Barang $barang, ?int $userId, bool $isAdmin, int $depth = 0): void
+    {
+        $isReply    = $depth > 0;
+        $itemClass  = $isReply ? 'comment-reply-item' : 'comment-item';
+        $avatarCls  = $isReply ? 'comment-avatar comment-avatar-sm' : 'comment-avatar';
+        $placeholder = 'Balas komentar ' . $komentar->nama_pengirim . '...';
+        ?>
+        <article class="<?= $itemClass ?>">
+            <div class="comment-item-head">
+                <div class="comment-author-wrap">
+                    <span class="<?= $avatarCls ?>" aria-hidden="true">
+                        <?= escape(mb_strtoupper(mb_substr($komentar->nama_pengirim, 0, 1))) ?>
+                    </span>
+                    <div>
+                        <div class="comment-author-line">
+                            <strong><?= escape($komentar->nama_pengirim) ?></strong>
+                            <?php if ($komentar->role_pengirim === 'admin'): ?>
+                                <span class="comment-badge comment-badge-admin">Admin</span>
+                            <?php elseif ($komentar->id_user === $barang->id_user): ?>
+                                <span class="comment-badge comment-badge-owner">Pelapor</span>
+                            <?php endif; ?>
+                        </div>
+                        <time class="comment-time" datetime="<?= escape($komentar->created_at) ?>">
+                            <?= escape(waktu_relatif($komentar->created_at)) ?>
+                        </time>
+                    </div>
+                </div>
+
+                <div class="comment-actions">
+                    <?php if (is_logged_in()): ?>
+                        <button type="button" class="btn btn-sm comment-reply-btn"
+                                data-reply-toggle="<?= (int) $komentar->id_komentar ?>">
+                            <i class="bi bi-reply"></i> Balas
+                        </button>
+                    <?php endif; ?>
+
+                    <?php if ($userId !== null && ($isAdmin || $komentar->dimilikiOleh((int) $userId))): ?>
+                        <form method="POST" action="#komentar" class="m-0">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="aksi" value="hapus_komentar">
+                            <input type="hidden" name="id_komentar" value="<?= (int) $komentar->id_komentar ?>">
+                            <button type="submit" class="btn btn-sm comment-delete-btn"
+                                    title="Hapus komentar"
+                                    data-confirm="Yakin ingin menghapus komentar ini?">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <p class="comment-body"><?= nl2br(escape($komentar->isi_komentar)) ?></p>
+
+            <?php if (is_logged_in()): ?>
+                <form method="POST" action="#komentar"
+                      id="reply-form-<?= (int) $komentar->id_komentar ?>"
+                      class="comment-reply-form d-none">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="aksi" value="tambah_komentar">
+                    <input type="hidden" name="parent_id" value="<?= (int) $komentar->id_komentar ?>">
+                    <textarea name="isi_komentar" rows="2" maxlength="1000" required
+                              class="form-control"
+                              placeholder="<?= escape($placeholder) ?>"></textarea>
+                    <div class="comment-reply-form-actions">
+                        <button type="button" class="btn btn-sm catalog-back-btn"
+                                data-reply-cancel="<?= (int) $komentar->id_komentar ?>">
+                            Batal
+                        </button>
+                        <button type="submit" class="btn btn-sm catalog-primary-btn comment-reply-submit"
+                                data-loading-text="Mengirim...">
+                            <i class="bi bi-send"></i> Kirim Balasan
+                        </button>
+                    </div>
+                </form>
+            <?php endif; ?>
+
+            <?php if (!empty($komentar->balasan)): ?>
+                <div class="comment-replies<?= $depth >= 2 ? ' comment-replies-compact' : '' ?>">
+                    <?php foreach ($komentar->balasan as $balasan): ?>
+                        <?php renderKomentarItem($balasan, $barang, $userId, $isAdmin, $depth + 1); ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </article>
+        <?php
+    }
+}
+
+$totalKomentar = hitungTotalKomentar($daftarKomentar);
 
 $pageTitle = $barang->nama_barang;
 require_once __DIR__ . '/../../includes/header.php';
@@ -181,6 +297,56 @@ require_once __DIR__ . '/../../includes/navbar.php';
                 <?php endif; ?>
         </section>
     </div>
+
+    <!-- Bagian Komentar / Diskusi Laporan -->
+    <section id="komentar" class="item-comments-panel catalog-reveal" style="--reveal-delay: 200ms;" aria-labelledby="comments-heading">
+        <div class="item-comments-header">
+            <div>
+                <h2 id="comments-heading">
+                    Komentar <span class="catalog-result-count ms-1"><?= $totalKomentar ?></span>
+                </h2>
+            </div>
+        </div>
+
+        <?php if (is_logged_in()): ?>
+            <form method="POST" action="#komentar" class="comment-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="aksi" value="tambah_komentar">
+                <label for="isi_komentar" class="form-label">Tulis komentar</label>
+                <textarea id="isi_komentar" name="isi_komentar" rows="3" maxlength="1000" required
+                          class="form-control"
+                          placeholder="..."></textarea>
+                <div class="comment-form-footer">
+                    <small class="text-muted">Maksimal 1000 karakter.</small>
+                    <button type="submit" class="btn catalog-primary-btn" data-loading-text="Mengirim...">
+                        <i class="bi bi-send"></i> Kirim Komentar
+                    </button>
+                </div>
+            </form>
+        <?php else: ?>
+            <div class="item-contact-card item-contact-private mt-0 mb-4">
+                <i class="bi bi-chat-dots"></i>
+                <h3>Masuk untuk ikut berkomentar</h3>
+                <p>Silakan masuk dengan akun Anda untuk menuliskan komentar atau memberikan informasi terkait barang ini.</p>
+                <a href="<?= base_url('pages/auth/login.php') ?>" class="btn catalog-primary-btn">
+                    <i class="bi bi-box-arrow-in-right"></i> Masuk untuk Berkomentar
+                </a>
+            </div>
+        <?php endif; ?>
+
+        <?php if (empty($daftarKomentar)): ?>
+            <div class="comment-empty-state">
+                <i class="bi bi-chat-square-text"></i>
+                <p class="mb-0">Belum ada komentar pada laporan ini.</p>
+            </div>
+        <?php else: ?>
+            <div class="comment-list">
+                <?php foreach ($daftarKomentar as $komentar): ?>
+                    <?php renderKomentarItem($komentar, $barang, $userId !== null ? (int) $userId : null, $isAdmin); ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </section>
     </div>
 </main>
 
